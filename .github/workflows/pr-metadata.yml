@@ -1,36 +1,37 @@
-name: pr metadata
+name: PR metadata
 
 on:
   pull_request:
     types: [opened, synchronize, reopened]
-    branches:
-      - main
-      - develop
+    branches: [main]
 
 permissions:
   contents: read
   pull-requests: write
 
+concurrency:
+  group: pr-metadata-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   update-pr-metadata:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout code
+      - name: Checkout PR head
         uses: actions/checkout@v7.0.1
         with:
           ref: ${{ github.event.pull_request.head.sha }}
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Set up Node.js
-        uses: actions/setup-node@v7.1.0
+        uses: actions/setup-node@v7.2.0
         with:
-          node-version: 'lts/*'
+          node-version: 24.24.0
 
       - name: Read version from package.json
         id: version
-        run: |
-          VERSION=$(node -p "require('./package.json').version")
-          printf 'version=%s\n' "$VERSION" >> "$GITHUB_OUTPUT"
+        run: echo "version=$(node -p "require('./package.json').version")" >> "$GITHUB_OUTPUT"
 
       - name: Build changelog body from all PR commits
         env:
@@ -38,7 +39,8 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           {
-            printf "## Commits in diesem PR\n\n"
+            echo "## Commits in diesem PR"
+            echo
             git log --no-merges --reverse --pretty=format:'### %s (`%h`)%n%n%b%n' "$BASE_SHA..$HEAD_SHA"
           } > pr-body.md
 
