@@ -16,6 +16,9 @@ concurrency:
 jobs:
   update-pr-metadata:
     runs-on: ubuntu-latest
+    # Skip bot-authored dependency update PRs (Renovate, Dependabot); only
+    # human-authored PRs should be re-titled/versioned.
+    if: github.event.pull_request.user.login != 'renovate[bot]' && github.event.pull_request.user.login != 'dependabot[bot]'
     steps:
       - name: Checkout PR head
         uses: actions/checkout@v7.0.1
