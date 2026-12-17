@@ -1,4 +1,4 @@
-name: Dependabot auto-merge
+name: Dependency update auto-merge
 
 on: pull_request
 
@@ -7,7 +7,7 @@ permissions:
   pull-requests: write
 
 jobs:
-  auto-merge:
+  dependabot:
     runs-on: ubuntu-latest
     if: github.actor == 'dependabot[bot]'
     steps:
@@ -31,6 +31,27 @@ jobs:
         if: |
           steps.metadata.outputs.update-type == 'version-update:semver-patch' ||
           steps.metadata.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  renovate:
+    runs-on: ubuntu-latest
+    # renovate.json already enables automerge for all update types, so every
+    # Renovate PR is eligible; GitHub's native auto-merge (enabled below)
+    # only completes the merge once the required "build"/"vitest" status
+    # checks on develop pass.
+    if: github.actor == 'renovate[bot]'
+    steps:
+      - name: Approve the PR
+        continue-on-error: true
+        run: gh pr review --approve "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable auto-merge
         run: gh pr merge --auto --squash "$PR_URL"
         env:
           PR_URL: ${{ github.event.pull_request.html_url }}
