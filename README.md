@@ -196,6 +196,9 @@ npm run build
 npm run preview
 ```
 
+The install step configures the project's Git hooks when Git metadata is present. Deployments without a `.git`
+directory skip hook setup; Cypress installation remains part of the install step.
+
 ### Vite Configuration
 
 The build is configured in `vite.config.ts` with the following plugins:
